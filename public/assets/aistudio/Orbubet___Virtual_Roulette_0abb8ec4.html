@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orbubet – Virtual Roulette</title>
+<meta name="claude:search" content="Orbubet is a free European roulette game with virtual coins only. Spin an animated wheel, place straight-up, red/black, odd/even, dozen and high/low bets, and track history, stats, a local leaderboard and daily coin rewards. Styled like an online casino, no real money.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4efe6;--panel:#fffaf0;--ink:#1d1a16;--mut:#6b6358;--felt:#14683e;--felt2:#0f5632;--gold:#b8892b;--red:#c62b2b;--blk:#1b1b1b;--line:#d9cfbd}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d0f12;--panel:#171a1f;--ink:#f1ece2;--mut:#9a9486;--felt:#146b40;--felt2:#0e4f2f;--gold:#e0b04a;--line:#2b2f36}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d0f12;--panel:#171a1f;--ink:#f1ece2;--mut:#9a9486;--felt:#146b40;--felt2:#0e4f2f;--gold:#e0b04a;--line:#2b2f36}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 16px;border-bottom:2px solid var(--gold)}
+.logo{font-size:26px;font-weight:700;letter-spacing:2px;color:var(--gold)}.logo span{color:var(--ink)}
+.bal{font:600 18px system-ui,sans-serif}.bal b{color:var(--gold);font-size:22px}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px;max-width:1100px;margin:auto}
+@media(min-width:900px){main{grid-template-columns:380px minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-family:system-ui,sans-serif}
+h3{margin:0 0 8px;font:600 13px system-ui;text-transform:uppercase;letter-spacing:1px;color:var(--mut)}
+canvas{width:100%;max-width:360px;display:block;margin:auto}
+.res{text-align:center;font:600 15px system-ui;min-height:22px;margin-top:6px}
+button{font:600 14px system-ui;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.gold{background:var(--gold);color:#1d1a16;border-color:var(--gold)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.chip{width:46px;height:46px;border-radius:50%;border:3px dashed #fff8;color:#fff;font-weight:700}
+.chip.sel{outline:3px solid var(--gold);outline-offset:2px}
+.felt{background:var(--felt);border-radius:10px;padding:8px;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(34px,1fr));gap:3px;min-width:460px}
+.c{position:relative;border:1px solid #fff6;color:#fff;text-align:center;padding:10px 0;font:600 14px system-ui;border-radius:4px;background:var(--felt2);cursor:pointer;user-select:none}
+.c.r{background:var(--red)}.c.b{background:var(--blk)}
+.zero{grid-column:1/-1;margin-bottom:0}
+.span4{grid-column:span 4}.span2{grid-column:span 2}
+.c .amt{position:absolute;top:-6px;right:-4px;background:var(--gold);color:#111;border-radius:10px;font-size:10px;padding:1px 5px}
+.c.win{outline:3px solid #fff;animation:p .6s infinite alternate}@keyframes p{to{transform:scale(1.08)}}
+.hist{display:flex;gap:4px;flex-wrap:wrap}
+.bd{width:28px;height:28px;border-radius:50%;color:#fff;font:600 12px system-ui;display:flex;align-items:center;justify-content:center}
+.bd.r{background:var(--red)}.bd.b{background:var(--blk)}.bd.g{background:var(--felt)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:14px}
+ol{margin:0;padding-left:20px;font-size:14px}
+input{font:14px system-ui;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:130px}
+.log{max-height:130px;overflow:auto;font-size:13px;color:var(--mut)}
+.note{font-size:12px;color:var(--mut);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ORBU<span>BET</span></div>
+  <div class="bal">Balance: <b id="bal">1,000</b> coins</div>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h3>European Roulette</h3>
+      <canvas id="wheel" width="360" height="360"></canvas>
+      <div class="res" id="res">Place your bets and spin.</div>
+      <div class="hist" id="hist" style="margin-top:8px"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Daily reward</h3>
+      <button class="gold" id="daily">Claim 250 coins</button>
+      <div class="note">Orbubet uses virtual coins only. No real money, ever.</div>
+    </div>
+  </section>
+  <section>
+    <div class="card">
+      <h3>Betting table</h3>
+      <div class="felt"><div class="grid" id="grid"></div></div>
+      <div class="row" id="chips"></div>
+      <div class="row">
+        <button class="gold" id="spin">Spin</button>
+        <button id="undo">Undo</button>
+        <button id="clear">Clear bets</button>
+        <span id="total" style="margin-left:auto;font-weight:600"></span>
+      </div>
+      <div class="note">Straight-up pays 35:1 · dozens 2:1 · red/black, odd/even, high/low 1:1.</div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Stats</h3>
+      <div class="stats" id="stats"></div>
+      <div class="row"><button id="reset">Reset to 1,000</button></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Leaderboard (this device)</h3>
+      <div class="row" style="margin:0 0 8px"><input id="name" maxlength="14" placeholder="Your name"></div>
+      <ol id="lb"></ol>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Win / loss history</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+</main>
+<script>
+const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const REDS=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const col=n=>n===0?'g':REDS.has(n)?'r':'b';
+const CV={r:'#c62b2b',b:'#1b1b1b',g:'#14683e'};
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('en-US');
+const today=()=>new Date().toISOString().slice(0,10);
+let S={bal:1000,hist:[],log:[],spins:0,wins:0,big:0,net:0,daily:'',lb:[],name:''};
+try{const t=localStorage.getItem('orbubet');if(t)S=Object.assign(S,JSON.parse(t))}catch(e){}
+const save=()=>{try{localStorage.setItem('orbubet',JSON.stringify(S))}catch(e){}};
+let bets={},stack=[],chip=25,spinning=false,wAng=0;
+
+// ---- table
+const grid=$('grid');
+function cell(key,label,cls,extra){const d=document.createElement('div');d.className='c '+(cls||'')+' '+(extra||'');d.dataset.k=key;d.textContent=label;d.onclick=()=>addBet(key);grid.appendChild(d)}
+cell('n0','0','g zero');
+for(let r=0;r<3;r++)for(let c=0;c<12;c++){const n=c*3+(3-r);cell('n'+n,n,col(n))}
+cell('d1','1st 12','','span4');cell('d2','2nd 12','','span4');cell('d3','3rd 12','','span4');
+cell('low','1–18','','span2');cell('even','Even','','span2');cell('red','Red','r','span2');
+cell('black','Black','b','span2');cell('odd','Odd','','span2');cell('high','19–36','','span2');
+
+const CH=[[5,'#6b6b6b'],[25,'#2a7bd1'],[100,'#8b2fb3'],[500,'#c9302c']];
+CH.forEach(([v,c])=>{const b=document.createElement('button');b.className='chip'+(v===chip?' sel':'');b.style.background=c;b.textContent=v;
+ b.onclick=()=>{chip=v;document.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')};$('chips').appendChild(b)});
+
+const total=()=>Object.values(bets).reduce((a,b)=>a+b,0);
+function addBet(k){if(spinning)return;if(total()+chip>S.bal){$('res').textContent='Not enough coins for that chip.';return}
+ bets[k]=(bets[k]||0)+chip;stack.push(k);draw()}
+function draw(){document.querySelectorAll('.c').forEach(c=>{c.classList.remove('win');const o=c.querySelector('.amt');if(o)o.remove();
+ const v=bets[c.dataset.k];if(v){const s=document.createElement('span');s.className='amt';s.textContent=v;c.appendChild(s)}});
+ $('total').textContent=total()?'Bets: '+fmt(total()):'';$('bal').textContent=fmt(S.bal-total());$('spin').disabled=spinning||!total()}
+$('undo').onclick=()=>{if(spinning||!stack.length)return;const k=stack.pop();
+ // remove one chip-sized unit (min 5)
+ bets[k]=Math.max(0,bets[k]-chip);if(!bets[k])delete bets[k];draw()};
+$('clear').onclick=()=>{if(spinning)return;bets={};stack=[];draw()};
+
+// ---- wheel
+const cv=$('wheel'),g=cv.getContext('2d'),CX=180,CY=180,N=37,SL=2*Math.PI/N;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function drawWheel(ballA,ballR){
+ g.clearRect(0,0,360,360);
+ g.fillStyle='#5a3a1a';g.beginPath();g.arc(CX,CY,178,0,7);g.fill();
+ g.fillStyle='#2b1b0c';g.beginPath();g.arc(CX,CY,152,0,7);g.fill();
+ ORDER.forEach((n,i)=>{const a0=wAng+i*SL-SL/2-Math.PI/2,a1=a0+SL;
+  g.beginPath();g.moveTo(CX,CY);g.arc(CX,CY,146,a0,a1);g.closePath();g.fillStyle=CV[col(n)];g.fill();g.strokeStyle='#d8b155';g.lineWidth=1;g.stroke();
+  g.save();g.translate(CX,CY);g.rotate((a0+a1)/2);g.translate(124,0);g.rotate(Math.PI/2);g.fillStyle='#fff';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(n,0,4);g.restore()});
+ g.fillStyle='#2b1b0c';g.beginPath();g.arc(CX,CY,92,0,7);g.fill();
+ g.fillStyle='#b8892b';g.beginPath();g.arc(CX,CY,22,0,7);g.fill();
+ g.strokeStyle='#e8cf8a';g.lineWidth=3;for(let i=0;i<4;i++){const a=wAng+i*Math.PI/2;g.beginPath();g.moveTo(CX,CY);g.lineTo(CX+Math.cos(a)*80,CY+Math.sin(a)*80);g.stroke()}
+ if(ballA!==undefined){g.fillStyle='#fff';g.shadowColor='#0006';g.shadowBlur=4;g.beginPath();g.arc(CX+Math.cos(ballA)*ballR,CY+Math.sin(ballA)*ballR,7,0,7);g.fill();g.shadowBlur=0}
+}
+let lastBall;
+drawWheel();
+
+function spin(){
+ if(spinning||!total())return;
+ const stake=total();S.bal-=stake;spinning=true;$('spin').disabled=true;$('res').textContent='No more bets…';
+ const arr=new Uint32Array(1);crypto.getRandomValues(arr);const idx=arr[0]%N,win=ORDER[idx];
+ const startW=wAng,dur=6000,wTurn=Math.PI*2*3,bTurn=Math.PI*2*7;
+ const pocket=idx*SL-Math.PI/2; // pocket angle relative to wheel
+ const t0=performance.now();
+ const ease=t=>1-Math.pow(1-t,3);
+ (function f(now){
+  const t=Math.min(1,(now-t0)/dur),e=ease(t);
+  wAng=startW+wTurn*e;
+  const rel=pocket-(1-e)*bTurn; // relative ball angle, converges to pocket
+  const r=t<.7?138-0*t:138-(t-.7)/.3*14+Math.sin(t*60)*(1-t)*5;
+  drawWheel(wAng+rel+(0),r+(t<.7?0:0));
+  if(t<1)requestAnimationFrame(f);else settle(win,stake)
+ })(t0);
+}
+function payout(n){let p=0;const w=[];
+ const add=(k,m)=>{if(bets[k]){p+=bets[k]*(m+1);w.push(k)}};
+ add('n'+n,35);
+ if(n>0){if(REDS.has(n))add('red',1);else add('black',1);
+  add(n%2?'odd':'even',1);add(n<=18?'low':'high',1);add(n<=12?'d1':n<=24?'d2':'d3',2)}
+ return[p,w]}
+function settle(n,stake){
+ const [p,w]=payout(n);S.bal+=p;const net=p-stake;
+ S.spins++;S.net+=net;if(p>stake)S.wins++;if(net>S.big)S.big=net;
+ S.hist.unshift(n);S.hist=S.hist.slice(0,14);
+ S.log.unshift(`#${S.spins}: ${n} ${col(n)==='r'?'red':col(n)==='b'?'black':'green'} — ${net>=0?'+':''}${fmt(net)}`);S.log=S.log.slice(0,25);
+ $('res').textContent=`${n} ${col(n)==='r'?'Red':col(n)==='b'?'Black':'Green'} — `+(net>0?`you win ${fmt(net)} coins!`:net===0?'you break even.':`you lose ${fmt(-net)} coins.`);
+ spinning=false;
+ const keep=bets;bets={};stack=[];draw();
+ w.forEach(k=>{const c=document.querySelector(`[data-k="${k}"]`);if(c)c.classList.add('win')});
+ updateLB();save();render();
+ if(S.bal<5)$('res').textContent+=' You’re out of coins — claim your daily reward or reset.';
+}
+$('spin').onclick=spin;
+
+// ---- ui
+function render(){
+ $('bal').textContent=fmt(S.bal-total());
+ $('hist').innerHTML=S.hist.map(n=>`<div class="bd ${col(n)}">${n}</div>`).join('')||'<span class="note">No spins yet.</span>';
+ $('stats').innerHTML=`<div>Spins: <b>${S.spins}</b></div><div>Wins: <b>${S.wins}</b></div><div>Win rate: <b>${S.spins?Math.round(S.wins/S.spins*100):0}%</b></div><div>Biggest win: <b>${fmt(S.big)}</b></div><div style="grid-column:1/-1">Net result: <b>${S.net>=0?'+':''}${fmt(S.net)}</b></div>`;
+ $('log').innerHTML=S.log.map(l=>`<div>${l}</div>`).join('')||'Nothing yet.';
+ $('lb').innerHTML=S.lb.slice().sort((a,b)=>b.best-a.best).slice(0,5).map(e=>`<li>${e.name.replace(/[<>&]/g,'')} — ${fmt(e.best)}</li>`).join('')||'<li style="list-style:none;color:var(--mut)">Play to get on the board.</li>';
+ $('daily').disabled=S.daily===today();
+ $('daily').textContent=S.daily===today()?'Come back tomorrow':'Claim 250 coins';
+ $('spin').disabled=spinning||!total();
+}
+function updateLB(){const nm=(S.name||'Player').trim()||'Player';let e=S.lb.find(x=>x.name===nm);
+ if(!e){e={name:nm,best:0};S.lb.push(e)}if(S.bal>e.best)e.best=S.bal;S.lb=S.lb.sort((a,b)=>b.best-a.best).slice(0,10)}
+$('name').value=S.name;$('name').onchange=e=>{S.name=e.target.value;updateLB();save();render()};
+$('daily').onclick=()=>{if(S.daily===today())return;S.daily=today();S.bal+=250;updateLB();save();render();$('res').textContent='Daily reward: +250 coins!'};
+$('reset').onclick=()=>{if(spinning)return;S.bal=1000;bets={};stack=[];save();draw();render()};
+draw();render();
+</script>
+</body>
+</html>

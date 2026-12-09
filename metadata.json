@@ -1,0 +1,6 @@
+{
+  "name": "Orbubet",
+  "description": "Orbubet is a friendly European roulette game played with virtual coins only. Spin an animated wheel, place inside and outside bets, claim daily coin rewards, and track stats and history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
